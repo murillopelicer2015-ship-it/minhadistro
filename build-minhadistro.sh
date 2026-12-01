@@ -8,11 +8,11 @@ WORK="${WORK:-$HOME/distro-build}"
 [ -n "${SUDO_USER:-}" ] && WORK="$(getent passwd "$SUDO_USER" | cut -d: -f6)/distro-build"
 
 echo "==> [1/5] Verificando sistema e instalando dependências"
-. /etc/os-release; echo "Host: $PRETTY_NAME | $(uname -m) | RAM: $(free -m | awk '/Mem/{print $2}') MB"
+. /etc/os-release; echo "Host: $PRETTY_NAME | $(uname -m) | RAM: $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo) MB"
 df -h "$(dirname "$WORK")" | tail -1
 apt-get update
 apt-get install -y live-build debootstrap debian-archive-keyring xorriso squashfs-tools \
-  syslinux syslinux-utils isolinux mtools dosfstools grub-pc-bin grub-efi-amd64-bin qemu-system-x86 || true
+  syslinux syslinux-utils isolinux mtools dosfstools grub-pc-bin grub-efi-amd64-bin
 # Hosts Ubuntu: live-build precisa conhecer o Debian
 if [ "$ID" = "ubuntu" ] && [ ! -e /usr/share/debootstrap/scripts/bookworm ]; then
   ln -s sid /usr/share/debootstrap/scripts/bookworm
