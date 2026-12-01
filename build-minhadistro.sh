@@ -28,7 +28,15 @@ lb config \
   --iso-application "MinhaDistro" --iso-volume "MinhaDistro" --iso-publisher "MinhaDistro" \
   --bootappend-live "boot=live components quiet splash username=live hostname=minhadistro locales=pt_BR.UTF-8 keyboard-layouts=br timezone=America/Sao_Paulo" \
   --linux-flavours amd64 --compression xz --mirror-bootstrap http://deb.debian.org/debian/ \
-  --mirror-binary http://deb.debian.org/debian/
+  --mirror-binary http://deb.debian.org/debian/ \
+  --mirror-chroot http://deb.debian.org/debian/ \
+  --mirror-chroot-security http://security.debian.org/debian-security \
+  --mirror-binary-security http://security.debian.org/debian-security \
+  --parent-mirror-bootstrap http://deb.debian.org/debian/ \
+  --parent-mirror-chroot http://deb.debian.org/debian/ \
+  --parent-mirror-chroot-security http://security.debian.org/debian-security \
+  --parent-mirror-binary http://deb.debian.org/debian/ \
+  --parent-mirror-binary-security http://security.debian.org/debian-security
 
 echo "==> [3/5] Lista de pacotes"
 mkdir -p config/package-lists
