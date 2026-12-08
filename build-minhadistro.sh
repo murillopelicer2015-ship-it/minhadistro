@@ -51,25 +51,34 @@ locales
 console-setup
 firmware-linux-free
 intel-microcode
-# Vídeo (Ivy Bridge / Intel HD)
+amd64-microcode
+firmware-misc-nonfree
+firmware-amd-graphics
+firmware-realtek
+firmware-atheros
+firmware-iwlwifi
+# Vídeo
 xserver-xorg-video-intel
 mesa-utils
 mesa-va-drivers
 i965-va-driver
 vainfo
 libgl1-mesa-dri
-# Xorg + sessão
+# Xorg + XFCE
 xorg
 xserver-xorg-input-libinput
+dbus-x11
 lightdm
 lightdm-gtk-greeter
-openbox
-obconf
-tint2
-pcmanfm
-lxterminal
-rofi
-feh
+xfce4
+xfce4-terminal
+xfce4-notifyd
+xfce4-power-manager
+xfce4-pulseaudio-plugin
+xfce4-whiskermenu-plugin
+thunar
+thunar-volman
+mousepad
 x11-xserver-utils
 policykit-1-gnome
 gvfs
@@ -77,34 +86,46 @@ gvfs-backends
 fonts-dejavu-core
 fonts-noto-core
 adwaita-icon-theme
-# Rede / áudio
+firefox-esr
+firefox-esr-l10n-pt-br
+# Rede / áudio / utilitários
 network-manager
 network-manager-gnome
 alsa-utils
 pulseaudio
-volumeicon-alsa
 pavucontrol
+rfkill
+pciutils
+usbutils
 # Memória
 zram-tools
-# Instalador
+# Instalador (+ bootloader para o disco)
 calamares
 calamares-settings-debian
+grub-pc-bin
+grub-efi-amd64-bin
+efibootmgr
+os-prober
 EOF
 
 echo "==> [4/5] Hooks e arquivos de sistema"
 mkdir -p config/hooks/normal \
-  config/includes.chroot/etc/skel/.config/openbox \
-  config/includes.chroot/etc/skel/.config/tint2 \
+  config/includes.chroot/etc/live/config.conf.d \
   config/includes.chroot/etc/lightdm/lightdm.conf.d \
   config/includes.chroot/etc/default
 
-# --- Autologin LightDM + sessão Openbox ---
+# --- LightDM: sessão XFCE (o autologin do usuário é feito pelo live-config) ---
 cat > config/includes.chroot/etc/lightdm/lightdm.conf.d/50-minhadistro.conf << 'EOF'
 [Seat:*]
-autologin-user=live
-autologin-user-timeout=0
-autologin-session=openbox
-user-session=openbox
+user-session=xfce
+greeter-hide-users=false
+EOF
+
+# --- live-config: usuário e hostname ---
+cat > config/includes.chroot/etc/live/config.conf.d/minhadistro.conf << 'EOF'
+LIVE_USERNAME="live"
+LIVE_USER_FULLNAME="MinhaDistro Live"
+LIVE_HOSTNAME="minhadistro"
 EOF
 
 # --- ZRAM: zstd, 50% da RAM ---
@@ -112,45 +133,6 @@ cat > config/includes.chroot/etc/default/zramswap << 'EOF'
 ALGO=zstd
 PERCENT=50
 PRIORITY=100
-EOF
-
-# --- Openbox autostart ---
-cat > config/includes.chroot/etc/skel/.config/openbox/autostart << 'EOF'
-xsetroot -solid "#1e1e2e" &
-(command -v feh >/dev/null && [ -f /usr/share/backgrounds/minhadistro.png ] && feh --bg-fill /usr/share/backgrounds/minhadistro.png) &
-tint2 &
-nm-applet &
-volumeicon &
-/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 &
-EOF
-
-cat > config/includes.chroot/etc/skel/.config/openbox/menu.xml << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<openbox_menu xmlns="http://openbox.org/3.4/menu">
-<menu id="root-menu" label="MinhaDistro">
-  <item label="Terminal"><action name="Execute"><command>lxterminal</command></action></item>
-  <item label="Arquivos"><action name="Execute"><command>pcmanfm</command></action></item>
-  <item label="Aplicativos"><action name="Execute"><command>rofi -show drun</command></action></item>
-  <item label="Instalar MinhaDistro"><action name="Execute"><command>pkexec calamares</command></action></item>
-  <separator/>
-  <item label="Reiniciar Openbox"><action name="Reconfigure"/></item>
-  <item label="Sair"><action name="Exit"/></item>
-</menu>
-</openbox_menu>
-EOF
-
-# Atalhos: Super = rofi, Super+E = arquivos, Super+T = terminal
-cat > config/includes.chroot/etc/skel/.config/openbox/rc.xml << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<openbox_config xmlns="http://openbox.org/3.4/">
-  <keyboard>
-    <keybind key="W-space"><action name="Execute"><command>rofi -show drun</command></action></keybind>
-    <keybind key="W-e"><action name="Execute"><command>pcmanfm</command></action></keybind>
-    <keybind key="W-t"><action name="Execute"><command>lxterminal</command></action></keybind>
-    <keybind key="A-F4"><action name="Close"/></keybind>
-  </keyboard>
-  <mouse><context name="Root"><mousebind button="Right" action="Press"><action name="ShowMenu"><menu>root-menu</menu></action></mousebind></context></mouse>
-</openbox_config>
 EOF
 
 # --- Hook 1: serviços desnecessários ---
@@ -187,21 +169,44 @@ sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="MinhaDistro (Debian 12)"/; s/^NAME=.*/NAM
 echo "MinhaDistro \n \l" > /etc/issue
 mkdir -p /etc/X11/xorg.conf.d /usr/share/backgrounds
 cat > /etc/X11/xorg.conf.d/20-intel.conf << 'EOT'
-Section "Device"
+Section "OutputClass"
     Identifier "Intel Graphics"
+    MatchDriver "i915"
     Driver     "intel"
     Option     "AccelMethod" "sna"
     Option     "TearFree"    "true"
 EndSection
 EOT
-echo 'LIBVA_DRIVER_NAME=i965' >> /etc/environment
-# tint2 padrão para novos usuários
-cp /usr/share/doc/tint2/examples/tint2rc /etc/skel/.config/tint2/tint2rc 2>/dev/null || \
-  cp /etc/xdg/tint2/tint2rc /etc/skel/.config/tint2/tint2rc 2>/dev/null || true
+# senha conhecida para root (login de emergência em tty)
+echo 'root:live' | chpasswd
 # Limpeza para reduzir ISO
 apt-get clean; rm -rf /var/lib/apt/lists/* /usr/share/doc/* /usr/share/man/* 2>/dev/null || true
 EOF
-chmod +x config/hooks/normal/*.hook.chroot
+# --- Hook 4 (binário): entradas extras no menu de boot ---
+cat > config/hooks/normal/0900-bootmenu.hook.binary << 'EOF'
+#!/bin/bash
+# Adiciona entradas extras (toram e nomodeset) ao menu de boot
+set -e
+add_syslinux() {  # $1=rótulo $2=parâmetro
+  f=binary/isolinux/live.cfg; [ -f "$f" ] || return 0
+  awk '/^label /{n++} n==1' "$f" | sed -e "s/^label .*/label $3/" \
+    -e "s/menu label .*/menu label $1/" -e '/menu default/d' \
+    -e "s/^\([[:space:]]*append .*\)$/\1 $2/" > /tmp/blk.cfg
+  { echo; cat /tmp/blk.cfg; } >> "$f"
+}
+add_grub() {
+  f=binary/boot/grub/grub.cfg; [ -f "$f" ] || return 0
+  awk '/^menuentry /{n++} n==1{print} n==1 && /^}/{exit}' "$f" | sed \
+    -e "s/^menuentry \"[^\"]*\"/menuentry \"$1\"/" \
+    -e "s/^\([[:space:]]*linux .*\)$/\1 $2/" > /tmp/blk.cfg
+  { echo; cat /tmp/blk.cfg; } >> "$f"
+}
+add_syslinux "MinhaDistro - carregar na RAM (toram)" "toram" "live-toram"
+add_syslinux "MinhaDistro - video seguro (nomodeset)" "nomodeset" "live-nomodeset"
+add_grub "MinhaDistro - carregar na RAM (toram)" "toram"
+add_grub "MinhaDistro - video seguro (nomodeset)" "nomodeset"
+EOF
+chmod +x config/hooks/normal/*
 
 echo "==> [5/5] Executando lb build (pode levar 20-60 min)"
 lb build 2>&1 | tee build.log
