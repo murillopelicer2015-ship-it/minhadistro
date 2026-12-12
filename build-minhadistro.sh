@@ -57,11 +57,20 @@ firmware-amd-graphics
 firmware-realtek
 firmware-atheros
 firmware-iwlwifi
-# Vídeo
-xserver-xorg-video-intel
+firmware-brcm80211
+firmware-sof-signed
+# Vídeo (Intel, AMD, NVIDIA/nouveau, VMs) - o Xorg escolhe sozinho (modesetting)
+xserver-xorg-video-amdgpu
+xserver-xorg-video-radeon
+xserver-xorg-video-nouveau
+xserver-xorg-video-vmware
+xserver-xorg-video-qxl
+xserver-xorg-video-fbdev
+xserver-xorg-video-vesa
 mesa-utils
 mesa-va-drivers
 i965-va-driver
+intel-media-va-driver
 vainfo
 libgl1-mesa-dri
 # Xorg + XFCE
@@ -168,15 +177,6 @@ echo "minhadistro" > /etc/hostname
 sed -i 's/^PRETTY_NAME=.*/PRETTY_NAME="MinhaDistro (Debian 12)"/; s/^NAME=.*/NAME="MinhaDistro"/' /etc/os-release || true
 echo "MinhaDistro \n \l" > /etc/issue
 mkdir -p /etc/X11/xorg.conf.d /usr/share/backgrounds
-cat > /etc/X11/xorg.conf.d/20-intel.conf << 'EOT'
-Section "OutputClass"
-    Identifier "Intel Graphics"
-    MatchDriver "i915"
-    Driver     "intel"
-    Option     "AccelMethod" "sna"
-    Option     "TearFree"    "true"
-EndSection
-EOT
 # senha conhecida para root (login de emergência em tty)
 echo 'root:live' | chpasswd
 # Limpeza para reduzir ISO
